@@ -2006,6 +2006,24 @@ def test_is_singular_input_numpy_0d_string(stsb_bert_tiny_model: SentenceTransfo
     assert stsb_bert_tiny_model.is_singular_input(np.array("hello")) is True
 
 
+@pytest.mark.parametrize("accessor", ["series", "values", "unique", "index"])
+def test_encode_pandas_text_column(stsb_bert_tiny_model: SentenceTransformer, accessor: str) -> None:
+    """A text column is a batch in every form that pandas returns it. Since pandas 3, ``.values`` and
+    ``.unique()`` are a pandas string array rather than a NumPy object array. See also #3371."""
+    pd = pytest.importorskip("pandas")
+    # A filtered column, so that its index has gaps
+    column = pd.Series(["Unused", "Access Management", "Press Coordination"])[1:]
+    texts = {
+        "series": column,
+        "values": column.values,
+        "unique": column.unique(),
+        "index": pd.Index(column),
+    }[accessor]
+    embeddings = stsb_bert_tiny_model.encode(texts, show_progress_bar=False)
+    expected = stsb_bert_tiny_model.encode(["Access Management", "Press Coordination"], show_progress_bar=False)
+    assert np.allclose(embeddings, expected)
+
+
 def test_encode_numpy_1d_string_array(stsb_bert_tiny_model: SentenceTransformer) -> None:
     """Regression test for #3718: encoding a 1D numpy string array should not raise and
     should produce one embedding per element."""

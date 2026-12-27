@@ -755,8 +755,10 @@ class BaseModel(nn.Sequential, PeftAdapterMixin, ABC):
                 pass
         if isinstance(inputs, list_types):
             return False
-        # Numpy arrays of unicode strings or objects are batches
-        if isinstance(inputs, np.ndarray) and inputs.ndim >= 1 and inputs.dtype.kind in ("U", "O"):
+        # Arrays of strings or objects are batches. Checking the dtype rather than the type also covers pandas Series
+        # and string arrays, the latter being what `.values` and `.unique()` return for text columns since pandas 3.
+        dtype_kind = getattr(getattr(inputs, "dtype", None), "kind", None)
+        if dtype_kind in ("U", "O") and inputs.ndim >= 1:
             return False
         return True
 
